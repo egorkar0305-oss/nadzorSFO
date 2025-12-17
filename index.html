@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Система обработки отчетов надзора</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-chart-bar"></i> Система обработки отчетов надзора</h1>
+            <p>Загрузка и консолидация отчетов надзора в "Форму отчета СФО"</p>
+        </header>
+
+        <main>
+            <!-- Шаг 1: Загрузка отчетов -->
+            <section class="upload-section">
+                <h2><i class="fas fa-upload"></i> Шаг 1: Загрузка отчетов надзора</h2>
+                <div class="upload-area" id="dropArea">
+                    <i class="fas fa-file-excel upload-icon"></i>
+                    <p>Перетащите файлы отчетов надзора (.xlsx, .xls) или</p>
+                    <input type="file" id="fileInput" accept=".xlsx, .xls" multiple>
+                    <label for="fileInput" class="btn btn-primary">Выбрать файлы</label>
+                    <p class="file-info">Можно выбрать несколько файлов</p>
+                </div>
+                <div id="fileList" class="file-list"></div>
+            </section>
+
+            <!-- Шаг 2: Настройки обработки -->
+            <section class="settings-section">
+                <h2><i class="fas fa-cog"></i> Шаг 2: Настройки обработки</h2>
+                <div class="settings-grid">
+                    <div class="setting-item">
+                        <label for="aggregationMethod">Метод агрегации:</label>
+                        <select id="aggregationMethod">
+                            <option value="sum">Суммирование</option>
+                            <option value="average">Среднее значение</option>
+                            <option value="max">Максимальное</option>
+                            <option value="min">Минимальное</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label for="reportYear">Год отчетности:</label>
+                        <select id="reportYear">
+                            <option value="2024">2024</option>
+                            <option value="2025" selected>2025</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="autoCalculateDiff" checked>
+                            Автоматически рассчитывать изменения (+/-)
+                        </label>
+                    </div>
+                    <div class="setting-item">
+                        <label>
+                            <input type="checkbox" id="includeEmptyRows" checked>
+                            Показывать все показатели (даже без данных)
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Шаг 3: Превью и обработка -->
+            <section class="preview-section">
+                <h2><i class="fas fa-eye"></i> Шаг 3: Просмотр и обработка данных</h2>
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="preview">Загруженные отчеты</button>
+                    <button class="tab-btn" data-tab="consolidated">Форма отчета СФО</button>
+                    <button class="tab-btn" data-tab="summary">Итоги по управлению</button>
+                </div>
+                
+                <!-- Вкладка: Загруженные отчеты -->
+                <div class="tab-content active" id="previewTab">
+                    <div class="table-controls">
+                        <div class="table-info">
+                            <p><i class="fas fa-info-circle"></i> Показаны данные из всех загруженных отчетов. Для просмотра деталей по конкретному отчету нажмите <i class="fas fa-eye"></i> в списке файлов.</p>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="previewTable">
+                            <thead>
+                                <tr>
+                                    <th>Файл</th>
+                                    <th>Вид надзора</th>
+                                    <th>Показатель</th>
+                                    <th>2024</th>
+                                    <th>2025</th>
+                                    <th>+/-</th>
+                                </tr>
+                            </thead>
+                            <tbody id="previewData">
+                                <!-- Данные будут загружены здесь -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Вкладка: Форма отчета СФО -->
+                <div class="tab-content" id="consolidatedTab">
+                    <div class="table-controls">
+                        <div class="table-actions">
+                            <button id="exportConsolidated" class="btn btn-sm btn-primary">
+                                <i class="fas fa-download"></i> Экспорт таблицы
+                            </button>
+                            <button id="printConsolidated" class="btn btn-sm btn-secondary">
+                                <i class="fas fa-print"></i> Печать
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="consolidatedTable">
+                            <tbody id="consolidatedData">
+                                <!-- Данные СФО будут здесь -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="table-info">
+                        <p><i class="fas fa-info-circle"></i> Таблица отображает данные по всем видам надзора. 
+                        Колонка "Всего по Управлению" рассчитывается автоматически как сумма всех видов надзора.</p>
+                    </div>
+                </div>
+
+                <!-- Вкладка: Итоги по управлению -->
+                <div class="tab-content" id="summaryTab">
+                    <div class="summary-container">
+                        <div class="summary-stats">
+                            <div class="stat-card">
+                                <h3><i class="fas fa-file-excel"></i> Отчетов загружено</h3>
+                                <p id="reportsCount">0</p>
+                            </div>
+                            <div class="stat-card">
+                                <h3><i class="fas fa-calculator"></i> Показателей обработано</h3>
+                                <p id="indicatorsCount">0</p>
+                            </div>
+                            <div class="stat-card">
+                                <h3><i class="fas fa-chart-line"></i> Суммарное значение (2025)</h3>
+                                <p id="totalValue">0</p>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="summaryChart"></canvas>
+                        </div>
+                        <div class="summary-table">
+                            <h3><i class="fas fa-table"></i> Сводные данные по видам надзора</h3>
+                            <div class="table-container">
+                                <table id="summaryDataTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Вид надзора</th>
+                                            <th>2024</th>
+                                            <th>2025</th>
+                                            <th>Изменение</th>
+                                            <th>Доля в общем итоге</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="summaryData">
+                                        <!-- Данные будут здесь -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Шаг 4: Экспорт -->
+            <section class="export-section">
+                <h2><i class="fas fa-download"></i> Шаг 4: Экспорт результатов</h2>
+                <div class="export-options">
+                    <button id="exportSFO" class="btn btn-success">
+                        <i class="fas fa-file-excel"></i> Скачать Форму СФО
+                    </button>
+                    <button id="exportSummary" class="btn btn-primary">
+                        <i class="fas fa-file-alt"></i> Скачать "Всего по управлению"
+                    </button>
+                    <button id="exportJSON" class="btn btn-secondary">
+                        <i class="fas fa-file-code"></i> Экспорт данных (JSON)
+                    </button>
+                    <button id="exportAll" class="btn btn-warning">
+                        <i class="fas fa-file-archive"></i> Все отчеты (ZIP)
+                    </button>
+                </div>
+                <div class="export-note">
+                    <p><i class="fas fa-lightbulb"></i> Форма СФО будет сгенерирована в точном соответствии с официальным шаблоном, включая объединение ячеек и форматирование.</p>
+                </div>
+            </section>
+
+            <!-- Шаблоны -->
+            <section class="templates-section">
+                <h2><i class="fas fa-file-download"></i> Шаблоны для скачивания</h2>
+                <div class="template-buttons">
+                    <button id="downloadReportTemplate" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Шаблон "Отчет надзора"
+                    </button>
+                    <button id="downloadSFOTemplate" class="btn btn-outline">
+                        <i class="fas fa-download"></i> Шаблон "Форма отчета СФО"
+                    </button>
+                    <button id="downloadInstructions" class="btn btn-outline">
+                        <i class="fas fa-question-circle"></i> Инструкция по заполнению
+                    </button>
+                </div>
+                <div class="templates-info">
+                    <p><i class="fas fa-info-circle"></i> Скачайте шаблоны для заполнения отчетов надзора. После заполнения загрузите их обратно в систему для обработки.</p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h4>Система обработки отчетов надзора</h4>
+                    <p>Автоматизация формирования формы отчета СФО</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Поддерживаемые форматы</h4>
+                    <p>.xlsx, .xls (Microsoft Excel)</p>
+                </div>
+                <div class="footer-section">
+                    <h4>Версия</h4>
+                    <p class="version">1.0.0</p>
+                </div>
+            </div>
+            <div class="footer-section">
+                    <h4>Разработчик</h4>
+                    <p>Карнакова Ольга Александровна</p>
+                </div>
+                 <div class="footer-section">
+                    <h4>Дата создания</h4>
+                    <p>16.12.2025</p>
+                </div>
+            <div class="footer-bottom">
+                <p>&copy; 2025 Система обработки отчетов надзора. Все права защищены.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Модальное окно для информации -->
+    <div id="infoModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h3 id="modalTitle"></h3>
+            <div id="modalBody"></div>
+            <div class="modal-footer">
+                <button id="modalClose" class="btn btn-primary">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для подтверждения -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content confirm-modal">
+            <h3 id="confirmTitle"></h3>
+            <div id="confirmBody"></div>
+            <div class="modal-footer">
+                <button id="confirmCancel" class="btn btn-secondary">Отмена</button>
+                <button id="confirmOk" class="btn btn-primary">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрипты -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
